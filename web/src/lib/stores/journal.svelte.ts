@@ -1,3 +1,4 @@
+import {contexts} from "#lib/contexts/store.svelte.js";
 // Journal METADATA store: which journal is
 // open, its account names and classes, its styles, and the snapshot
 // GENERATION everything else keys on.
@@ -48,6 +49,10 @@ let file = $state<string | null>(null);
 /** Files the journal reads from outside its folder (issue #157); see `JournalInfo.outsideFiles`. */
 let outsideFiles = $state.raw<readonly string[]>([]);
 let txnCount = $state(0);
+const visibleAccounts = $derived(contexts.prefs.selected.length ? accountNames.filter(contexts.matches) : accountNames);
+const suggestions = $derived(contexts.external || !contexts.prefs.selected.length ? openAccountNames : openAccountNames.filter(contexts.matches));
+
+let contextId = $state("");
 let generation = $state<string | null>(null);
 /** Bumped each time the generation moves from one known snapshot to another. See `journal.changes`. */
 let changes = $state(0);
@@ -101,6 +106,7 @@ async function doRefresh(token: number, signal: AbortSignal): Promise<void> {
             // class — one request instead of two. Sorted again here because a
             // JS object puts integer-like keys (an account named `1000`) first.
             accountNames = [...info.accounts.keys()].sort();
+            contextId = info.contextId ?? "";
             accountClasses = info.accounts;
             closedAccounts = info.closedAccounts;
             reportStyles = info.reportStyles;
@@ -149,8 +155,17 @@ function startRound(): Promise<void> {
 
 export const journal = {
     /** Every account the journal knows (posted-to, declared, implied ancestors), sorted. */
-    get accountNames(): string[] {
+    get contextId() {
+        return contextId;
+    },
+    get allAccountNames(): string[] {
         return accountNames;
+    },
+    get viewGeneration() {
+        return contexts.generation(generation);
+    },
+    get accountNames(): string[] {
+        return visibleAccounts;
     },
     /**
      * {@link accountNames} without the accounts closed before today (a
@@ -159,7 +174,7 @@ export const journal = {
      * stays reachable.
      */
     get openAccountNames(): string[] {
-        return openAccountNames;
+        return suggestions;
     },
     /** Every account the journal knows, as the ENGINE classified it (type + term); empty until the first successful refresh. */
     get accountClasses(): AccountClasses {
@@ -202,7 +217,7 @@ export const journal = {
      * on it would hold a report hostage to the metadata round (FE-5c).
      */
     get changes(): number {
-        return changes;
+        return changes + contexts.changes;
     },
     /**
      * What the engine calls the journal on screen (its first-line comment, else

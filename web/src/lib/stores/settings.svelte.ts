@@ -602,6 +602,14 @@ export const settings = {
         await saveBeforeShowing({intradayQuotes: on});
     },
     /** The Projections tab's last-loaded scenario file id — see the field. */
+    get contextPreferences() {
+        const {financialContexts, selectedContexts, contextExceptions} = state;
+        return {financialContexts, selectedContexts, contextExceptions};
+    },
+    saveContexts(patch: Pick<UiPrefs, "financialContexts" | "selectedContexts" | "contextExceptions">) {
+        Object.assign(state, patch);
+        save(patch, true);
+    },
     get lastProjectionId(): string | null {
         return state.lastProjectionId;
     },

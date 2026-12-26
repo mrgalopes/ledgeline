@@ -1,4 +1,6 @@
 <script lang="ts">
+    import {contexts} from "#lib/contexts/store.svelte.js";
+
     // The card's postings: one row per WRITTEN
     // posting — account (the existing AccountInput), then the amount with its
     // commodity as a small prefix field — with an unknown account outlined in
@@ -189,6 +191,7 @@
                     data-unknown={unknown ? "" : undefined}
                     use:captureKeys={(event) => onTargetKeydown(event, at)}
                 >
+                    {#if posting.account && !contexts.matches(posting.account)}<span class="badge badge-xs badge-warning">Externa</span>{/if}
                     <AccountInput bind:value={posting.account} {accountNames} label="Account for posting {at + 1}" placeholder="account:sub" {disabled} />
                 </div>
                 {#if unknown}

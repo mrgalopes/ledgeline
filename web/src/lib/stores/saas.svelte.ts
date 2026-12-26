@@ -7,7 +7,7 @@
 import {LedgelineApi} from "#lib/api/native.js";
 import {decodeSaasReport} from "#lib/api/nativeDecode.js";
 import type {SaasReport} from "#lib/reports/saasTypes.js";
-import {createResource} from "./resource.svelte";
+import {createScopedResource} from "./resource.svelte";
 
 /**
  * The query the dashboard sends: the Insights span, plus the browser's local
@@ -22,7 +22,9 @@ export interface SaasQueryParams {
     asOf: string;
 }
 
-export const saas = createResource<SaasQueryParams, SaasReport>(async (serverUrl, query) => decodeSaasReport(await new LedgelineApi(serverUrl).saas(query)));
+export const saas = createScopedResource<SaasQueryParams, SaasReport>(async (serverUrl, query) =>
+    decodeSaasReport(await new LedgelineApi(serverUrl).saas(query))
+);
 
 /**
  * The same span with the per-customer matrix, for the xlsx export only. Not a

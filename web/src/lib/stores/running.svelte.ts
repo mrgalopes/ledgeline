@@ -11,7 +11,7 @@ import {EngineRefusalError, LedgelineApi} from "#lib/api/native.js";
 import {decodeRunningInfo} from "#lib/api/journalViewDecode.js";
 import type {RunningInfo} from "#lib/journalView/types.js";
 import type {LoadStatus} from "./loadState";
-import {createResource} from "./resource.svelte";
+import {createScopedResource} from "./resource.svelte";
 
 export interface RunningQuery {
     /** The pinned subtree root. */
@@ -20,7 +20,7 @@ export interface RunningQuery {
     generation: string;
 }
 
-const resource = createResource<RunningQuery, RunningInfo>(async (serverUrl, query) =>
+const resource = createScopedResource<RunningQuery, RunningInfo>(async (serverUrl, query) =>
     decodeRunningInfo(await new LedgelineApi(serverUrl).journalRunning(query.account))
 );
 

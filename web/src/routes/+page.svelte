@@ -49,7 +49,7 @@
     // With the helpers off nothing extra is sent.
     $effect(() => {
         const serverUrl = settings.serverUrl;
-        const generation = journal.generation;
+        const generation = journal.viewGeneration;
         const filter = filters.value;
         untrack(() => recognitionExpand.follow(expandKeyOf(filter)));
         // The calendar draws transactions on days, so a month's group would
@@ -82,7 +82,7 @@
     const pinnedAccount = $derived(effectivePin(filters.value, settings.journalAutoRunning)?.account ?? null);
     $effect(() => {
         const serverUrl = settings.serverUrl;
-        const generation = journal.generation;
+        const generation = journal.viewGeneration;
         const account = pinnedAccount;
         if (serverUrl === null || generation === null || account === null) return;
         void running.load(serverUrl, {account, generation});

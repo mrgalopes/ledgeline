@@ -21,7 +21,7 @@ import {holdingsChoice, type HoldingsUrlState} from "#lib/holdings/ui/urlCodec.j
 import {localToday} from "./filters.svelte";
 import {settings} from "./settings.svelte";
 import type {DataView, LoadStatus} from "./loadState";
-import {createResource} from "./resource.svelte";
+import {createScopedResource} from "./resource.svelte";
 
 /** What the Commodities choice asks a holdings route for. Each key is left out when unused, so an as-recorded request is the one it always was. */
 export interface HoldingsChoiceParams {
@@ -276,7 +276,7 @@ function seriesQuery(scope: HoldingsScope): ReturnType<typeof trendQuery> & {anc
     return {...trendQuery(scope), anchor: anchorFor(scope.gainPeriod), holdings: filterParam(scope.holdings), live: liveFor(scope)};
 }
 
-const resource = createResource<HoldingsScope, HoldingsPayload>(async (serverUrl, scope) => {
+const resource = createScopedResource<HoldingsScope, HoldingsPayload>(async (serverUrl, scope) => {
     const api = new LedgelineApi(serverUrl);
     const accounts = [...scope.accounts].join(",");
     // The gain period narrows the report's gain AND sets the chart's window.
@@ -350,7 +350,7 @@ interface OtherHoldingsPayload {
  * The Commodities choice is the Stocks tab's: one control, meaning the same
  * thing on both tabs.
  */
-const otherResource = createResource<HoldingsScope, OtherHoldingsPayload>(async (serverUrl, scope) => {
+const otherResource = createScopedResource<HoldingsScope, OtherHoldingsPayload>(async (serverUrl, scope) => {
     const api = new LedgelineApi(serverUrl);
     const accounts = [...scope.accounts].join(",");
     // The gain period narrows the change column AND sets the chart's window — the same control, meaning the same thing, on both tabs.

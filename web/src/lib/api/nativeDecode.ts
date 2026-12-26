@@ -1690,6 +1690,7 @@ interface RawUiPrefsIssue {
 }
 
 interface RawJournalInfo {
+    contextId?: unknown;
     // Both nullable on the wire: the engine says so when it could derive
     // neither a title nor a main file, rather than inventing one.
     title?: string | null;
@@ -5574,6 +5575,7 @@ export interface JournalInfo {
     accounts: AccountClasses;
     /** This snapshot's identity (its ETag's opaque value). Compare for equality only. */
     generation: string;
+    contextId?: string;
     /**
      * Files the journal reads from OUTSIDE its main folder (issue #157), as the
      * journal wrote them relative to that folder (`../shared/rules.journal`),
@@ -5661,6 +5663,7 @@ export function decodeJournalInfo(raw: unknown): JournalInfo {
         firstDate: optStr(info.firstDate, "journal info firstDate"),
         lastDate: optStr(info.lastDate, "journal info lastDate"),
         accounts: decodeAccountClasses(info.accounts),
+        ...(typeof info.contextId === "string" ? {contextId: info.contextId} : {}),
         generation: str(info.generation, "journal info generation"),
         outsideFiles: decodeLenientStrings(info.outsideFiles),
         closedAccounts: decodeClosedAccounts(info.closedAccounts),
@@ -5719,6 +5722,9 @@ export function decodeUiPrefsState(raw: unknown): UiPrefsState {
         holdingsLookups:
             prefs.holdingsLookups === undefined ? "ask" : decodeEnum(LOOKUP_PREFS, prefs.holdingsLookups as string | undefined, "ui-prefs holdingsLookups"),
         intradayQuotes: prefs.intradayQuotes === undefined ? false : bool("intradayQuotes"),
+        financialContexts: [...decodeLenientStrings(prefs.financialContexts)],
+        selectedContexts: [...decodeLenientStrings(prefs.selectedContexts)],
+        contextExceptions: [...decodeLenientStrings(prefs.contextExceptions)],
         lastProjectionId: decodeNullableStr(prefs.lastProjectionId as string | null | undefined, "ui-prefs lastProjectionId"),
         benchmarks: (() => {
             if (!Array.isArray(prefs.benchmarks)) throw new ApiShapeError("ui-prefs benchmarks: expected an array");

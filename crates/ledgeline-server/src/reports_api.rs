@@ -4186,9 +4186,10 @@ where
 /// `GET /api/reports/balancesheet` — assets + liabilities as of a date.
 pub(crate) async fn balancesheet(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<BalanceSheetQuery>,
 ) -> Result<Json<WireSectionedReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let as_of = parse_date("asOf", query.as_of, today_utc)?;
     let depth = query.depth.unwrap_or(DEFAULT_DEPTH);
     compute(move || {
@@ -4231,9 +4232,10 @@ pub(crate) async fn balancesheet(
 /// hledger-parity shape.
 pub(crate) async fn balancesheet_grouped(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<BalanceSheetGroupedQuery>,
 ) -> Result<Json<WireBalanceSheetReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, label) = parse_conversion(query.conversion())?;
     let as_of = parse_date("asOf", query.as_of, today_utc)?;
     let depth = parse_depth(query.depth)?;
@@ -4283,9 +4285,10 @@ pub(crate) async fn balancesheet_grouped(
 /// is a `400`, as on the other ranged reports.
 pub(crate) async fn balancesheet_columns(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<BalanceSheetColumnsQuery>,
 ) -> Result<Json<WireBalanceSheetColumns>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, label) = parse_conversion(query.conversion())?;
     let to = parse_date("to", query.to, today_utc)?;
     let from = match query.from {
@@ -4335,9 +4338,10 @@ fn trailing_year_start(to: &str) -> Result<String, AppError> {
 /// `GET /api/reports/incomestatement` — revenues + expenses over a range.
 pub(crate) async fn incomestatement(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<IncomeStatementQuery>,
 ) -> Result<Json<WireSectionedReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let today = today_utc();
     // `bucket_start(bucket_key(today, Yearly))`, not `&today[..4]`: a raw byte
     // slice of a date string is the shape DRY-2 exists to stop, and it would
@@ -4401,9 +4405,10 @@ pub(crate) async fn incomestatement(
 /// hledger-parity shape.
 pub(crate) async fn incomestatement_grouped(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<IncomeStatementGroupedQuery>,
 ) -> Result<Json<WireIncomeStatementReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, label) = parse_conversion(query.conversion())?;
     let today = today_utc();
     let from = parse_date("from", query.from, || {
@@ -4523,9 +4528,10 @@ pub(crate) async fn incomestatement_grouped(
 /// grouped statement: this reads the same `issection:` tags.
 pub(crate) async fn incomestatement_flows(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<IncomeStatementFlowsQuery>,
 ) -> Result<Json<WireFlowReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, _) = parse_conversion(query.conversion())?;
     let today = today_utc();
     let from = parse_date("from", query.from, || {
@@ -4652,9 +4658,10 @@ pub(crate) struct AccountsQuery {
 /// [`account_report_converted`]: ledgeline_core::reports::account_report_converted
 pub(crate) async fn accounts(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<AccountsQuery>,
 ) -> Result<Json<WireAccountReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let empty = matches!(query.empty.as_deref(), Some("1" | "true"));
     let legacy_only = query
         .commodity
@@ -4764,9 +4771,10 @@ pub(crate) async fn accounts(
 /// containing `end`, through `end`.
 pub(crate) async fn cashflow(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<CashFlowQuery>,
 ) -> Result<Json<WireCashFlow>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, _) = parse_conversion(query.conversion())?;
     let window = CashFlowWindow::resolve(query)?;
 
@@ -5036,9 +5044,10 @@ impl From<&CashFlowStatement> for WireCashFlow {
 /// in net worth converts into is a `400`.
 pub(crate) async fn networth(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<NetWorthQuery>,
 ) -> Result<Json<WirePeriodReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     if query.value.as_deref() == Some("none") {
         return Err(AppError::BadRequest(
             "net worth is always valued: send value=market or value=cost".to_string(),
@@ -5091,9 +5100,10 @@ pub(crate) async fn networth(
 /// present.
 pub(crate) async fn budget(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<BudgetQuery>,
 ) -> Result<Json<WireBudgetReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, _) = parse_conversion(query.conversion())?;
     let window = Window::resolve(
         query.end,
@@ -5138,9 +5148,10 @@ pub(crate) async fn budget(
 /// so the list reads in the bars' commodity.
 pub(crate) async fn budget_gaps_report(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<GapsQuery>,
 ) -> Result<Json<WireBudgetGaps>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, _) = parse_conversion(query.conversion())?;
     let window = Window::resolve(
         query.end,
@@ -5182,9 +5193,10 @@ pub(crate) async fn budget_gaps_report(
 /// valued, in `base` when nothing else is chosen.
 pub(crate) async fn insights_report(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<InsightsQuery>,
 ) -> Result<Json<WireInsightsReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, _) = parse_conversion(query.conversion())?;
     let end = parse_date("end", query.end, today_utc)?;
     let start = parse_date("start", query.start, || default_insights_start(&end))?;
@@ -5245,9 +5257,10 @@ fn parse_detail(raw: Option<&str>) -> Result<bool, AppError> {
 /// span is split into the same halves.
 pub(crate) async fn saas_report(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<SaasQuery>,
 ) -> Result<Json<WireSaasReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let end = parse_date("end", query.end, today_utc)?;
     let start = parse_date("start", query.start, || default_insights_start(&end))?;
     let dims = parse_dims(query.dims.as_deref())?;
@@ -5279,9 +5292,10 @@ pub(crate) async fn saas_report(
 /// converts stays in its own commodity and is named in `meta.unpriced`.
 pub(crate) async fn subscriptions(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<SubscriptionsQuery>,
 ) -> Result<Json<WireSubscriptionsReport>, AppError> {
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let (conversion, _) = parse_conversion(query.conversion())?;
     let as_of = parse_date("asOf", query.as_of, today_utc)?;
     let defaults = SubscriptionOpts::default();
@@ -5334,10 +5348,11 @@ pub(crate) async fn subscriptions(
 /// `meta.unpriced`. `commodities` is the control's offer.
 pub(crate) async fn holdings(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<HoldingsQuery>,
 ) -> Result<Json<WireHoldingsReport>, AppError> {
     let return_income = crate::ui_prefs::return_income(&state);
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let quotes = state.quotes_arc();
     // Quotes already cached (by a refresh before the box was cleared, or a
     // close fetch) are shown only while "Intraday values" is checked.
@@ -5455,10 +5470,11 @@ pub(crate) struct WireHoldingsLots {
 /// holding `only`/`except` leaves out is left out too.
 pub(crate) async fn holdings_lots(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<HoldingsQuery>,
 ) -> Result<Json<WireHoldingsLots>, AppError> {
     let return_income = crate::ui_prefs::return_income(&state);
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     compute(move || {
         let journal = &snapshot.journal;
         let view = query.view()?;
@@ -5579,10 +5595,11 @@ pub(crate) async fn holdings_lots(
 /// in everything that converts; `notShown` names the currencies left out.
 pub(crate) async fn holdings_series_report(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<HoldingsSeriesQuery>,
 ) -> Result<Json<WireHoldingsSeries>, AppError> {
     let return_income = crate::ui_prefs::return_income(&state);
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let quotes = state.quotes_arc();
     // Quotes already cached (by a refresh before the box was cleared, or a
     // close fetch) are shown only while "Intraday values" is checked.
@@ -5766,10 +5783,11 @@ impl HoldingsSeriesQuery {
 /// that cannot be a filter over the stock engine.
 pub(crate) async fn other_holdings_report(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<HoldingsQuery>,
 ) -> Result<Json<WireOtherHoldingsReport>, AppError> {
     let return_income = crate::ui_prefs::return_income(&state);
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let quotes = state.quotes_arc();
     // Quotes already cached (by a refresh before the box was cleared, or a
     // close fetch) are shown only while "Intraday values" is checked.
@@ -5824,10 +5842,11 @@ pub(crate) async fn other_holdings_report(
 /// so one decoder and one chart component serve both tabs.
 pub(crate) async fn other_holdings_series_report(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<HoldingsSeriesQuery>,
 ) -> Result<Json<WireHoldingsSeries>, AppError> {
     let return_income = crate::ui_prefs::return_income(&state);
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let quotes = state.quotes_arc();
     // Quotes already cached (by a refresh before the box was cleared, or a
     // close fetch) are shown only while "Intraday values" is checked.

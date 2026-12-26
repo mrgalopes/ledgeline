@@ -15,7 +15,7 @@
 import {LedgelineApi} from "#lib/api/native.js";
 import {decodeBalanceSeries} from "#lib/api/journalViewDecode.js";
 import type {BalanceSeries} from "#lib/journalView/types.js";
-import {createResource} from "./resource.svelte";
+import {createScopedResource} from "./resource.svelte";
 
 export interface RunningSeriesQuery {
     /** The pinned subtree root. */
@@ -31,6 +31,6 @@ export interface RunningSeriesQuery {
     generation: string;
 }
 
-export const runningSeries = createResource<RunningSeriesQuery, BalanceSeries>(async (serverUrl, query) =>
+export const runningSeries = createScopedResource<RunningSeriesQuery, BalanceSeries>(async (serverUrl, query) =>
     decodeBalanceSeries(await new LedgelineApi(serverUrl).journalRunningSeries(query))
 );

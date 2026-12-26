@@ -204,7 +204,7 @@ base64 = "0.23"
 # `tests/` are a separate crate, so `cfg(test)` never reaches the library they
 # link, and this is how they get `with_sync_loopback_http` and the fake feed.
 # Dev-dependencies only apply to test builds, so `cargo build` stays without.
-ledgeline = { path = ".", features = ["test-fakes"] }
+ledgeline = { path = ".", default-features = false, features = ["test-fakes"] }
 # Core's oracle comparator: the import equivalence test compares our append
 # with `hledger import`'s by value.
 ledgeline-core = { workspace = true, features = ["oracle"] }

@@ -1,3 +1,4 @@
+import {contexts} from "#lib/contexts/store.svelte.js";
 // ledgeline-engine native (/api/*) HTTP client. Fetch + query-string building +
 // error taxonomy only; wire-shape knowledge lives in nativeDecode.ts. Mirrors
 // HledgerApi (the wire client) but distinguishes a server that is not the
@@ -1501,7 +1502,7 @@ export class LedgelineApi {
             let response: Response;
             try {
                 // no-store: report data must always come from the live engine, never the HTTP cache
-                response = await fetch(url, {headers: authHeaders({Accept: "application/json"}), cache: "no-store", signal});
+                response = await fetch(url, {headers: authHeaders({Accept: "application/json", ...contexts.headers(route)}), cache: "no-store", signal});
             } catch (cause) {
                 throw new ApiUnreachableError(`Cannot reach the Ledgeline engine at ${this.baseUrl} (network or CORS failure)`, {cause});
             }

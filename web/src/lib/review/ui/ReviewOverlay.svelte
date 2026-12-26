@@ -119,7 +119,8 @@
     import {draftToWire, type ScheduleDraft} from "#lib/accrual/model.js";
     import {accrual} from "#lib/accrual/store.svelte.js";
     import {loadRuleChoice} from "../journalRules";
-    import type {QueueKind, ReviewForm} from "../types";
+    import {contexts} from "#lib/contexts/store.svelte.js";
+    import type {QueueItem, QueueKind, ReviewForm} from "../types";
     import {reviewLaunch, type StagedLaunch} from "./launch.svelte";
     import {
         backdrop,
@@ -272,8 +273,17 @@
     const current = $derived(review.current);
     const txn = $derived(current?.item.txn ?? null);
     const original = $derived(txn === null ? null : adding ? addBlank : reviewFormOf(txn));
+    function suggestions(item: QueueItem): QueueItem {
+        if (contexts.external || !contexts.prefs.selected.length) return item;
+        return {...item, suggestions: item.suggestions.filter((s) => contexts.matches(s.account) && (!s.recurring || contexts.matches(s.recurring.account)))};
+    }
+
     const chips = $derived(
-        current === null || original === null ? NO_CHIPS : adding ? addChips(current.item, classes) : chipsFor(current.item, original, classes)
+        current === null || original === null
+            ? NO_CHIPS
+            : adding
+              ? addChips(suggestions(current.item), classes)
+              : chipsFor(suggestions(current.item), original, classes)
     );
     const dirty = $derived(txn !== null && (adding ? addDirty(addBlank, form) : isDirty(txn, form)));
     const unknown = $derived(txn !== null && hasUnknown(txn, form, classes));
@@ -391,7 +401,7 @@
         if (adding) addBlank = blankReviewForm(today, journal.dominantCommodity);
         const start = adding ? structuredClone(addBlank) : reviewFormOf(card.item.txn);
         form = card.draft === null ? start : structuredClone($state.snapshot(card.draft) as ReviewForm);
-        selected = adding ? addChips(card.item, classes).initial : chipsFor(card.item, start, classes).initial;
+        selected = adding ? addChips(suggestions(card.item), classes).initial : chipsFor(suggestions(card.item), start, classes).initial;
         similarOpen = false;
         checked = [];
         stagedOpen = false;

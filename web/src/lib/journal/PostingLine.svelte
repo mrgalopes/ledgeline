@@ -1,4 +1,6 @@
 <script lang="ts">
+    import {contexts} from "#lib/contexts/store.svelte.js";
+
     // One drawn row of an expanded transaction: a posting
     // line's first row (its own status and date, its note under Description,
     // its account under Accounts, its first amount), or a further amount of
@@ -109,6 +111,7 @@
                     class={["flex min-w-0 items-center gap-1 pl-4 text-xs", touches ? "font-medium text-base-content" : "text-base-content/80"]}
                     data-testid="posting-account"
                 >
+                    {#if line.account && !contexts.matches(line.account)}<span class="badge badge-xs badge-warning">Externa</span>{/if}
                     {#if touches}<span class="shrink-0" aria-label="In {pinned}" data-testid="posting-pinned">▸</span>{/if}
                     <!-- The brackets hug the name (no gap): `(budget:food)`, as written. -->
                     <span class="flex min-w-0">

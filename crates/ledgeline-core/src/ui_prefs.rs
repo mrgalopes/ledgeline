@@ -163,6 +163,10 @@ const WRITE_ATTEMPTS: usize = 3;
 /// read from [`GLOBAL_FILE`] only, so a cloned repository's file can't turn a
 /// network request on.
 const FORBIDDEN_LEDGER_KEYS: &[&str] = &[
+    // Account names from other books must never be written beside a journal.
+    "financialContexts",
+    "selectedContexts",
+    "contextExceptions",
     "hledgerPath",
     "serverUrl",
     "serverToken",

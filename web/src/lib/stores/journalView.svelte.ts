@@ -1,3 +1,4 @@
+import {contexts} from "#lib/contexts/store.svelte.js";
 // The journal VIEW store: the filtered journal, fetched a window
 // at a time from the engine instead of downloaded whole.
 //
@@ -294,7 +295,7 @@ export const journalView = {
         pin: RunningPinQuery | null = null,
         recognition: RecognitionRowsQuery | null = null
     ): void {
-        const nextKey = filterKey(filter, pin, recognition);
+        const nextKey = filterKey(filter, pin, recognition) + (contexts.generation("view") ?? "");
         const sameList = query !== null && query.serverUrl === serverUrl && key === nextKey;
         const target: ViewQuery = {serverUrl, generation, filter, pin, recognition};
         if (sameList && query !== null && stampOf(query) === stampOf(target)) return;

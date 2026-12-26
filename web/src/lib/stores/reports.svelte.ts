@@ -26,7 +26,7 @@ import type {
 } from "#lib/reports/types.js";
 import {isPeriodInterval, type PeriodInterval, type ReportInterval, type ReportParams} from "#lib/reports/ui/params.js";
 import type {LoadStatus} from "./loadState";
-import {createResource} from "./resource.svelte";
+import {createScopedResource} from "./resource.svelte";
 
 /**
  * The union of every report shape the store can hold.
@@ -240,7 +240,7 @@ async function fetchReport(api: LedgelineApi, query: ReportQuery): Promise<AnyRe
  * `report` is the historical name for the payload; the underlying resource
  * calls it `value`.
  */
-const resource = createResource<ReportQuery, AnyReport>((serverUrl, query) => fetchReport(new LedgelineApi(serverUrl), query));
+const resource = createScopedResource<ReportQuery, AnyReport>((serverUrl, query) => fetchReport(new LedgelineApi(serverUrl), query));
 
 export const reports = {
     /** The last successfully decoded report, or null before the first load. */

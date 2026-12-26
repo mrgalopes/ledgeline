@@ -384,6 +384,7 @@ pub(crate) async fn queue(
 ) -> Result<Response, AppError> {
     let (kind, kind_name) = queue_kind(query.kind.as_deref())?;
     let today = parse_date("today", query.today, today_utc)?;
+    let scope = state.read_view(&headers).await?;
     answer(state, &headers, today, move |state, today| {
         let defaults = QueueOpts::new(kind, today);
         let opts = QueueOpts {
@@ -398,6 +399,13 @@ pub(crate) async fn queue(
             fingerprints,
             found: page,
         } = fingerprinted(state, |snapshot| {
+            // Select indices in the view but fingerprint and edit whole transactions.
+            if !Arc::ptr_eq(&scope.raw, &snapshot.raw) {
+                return Err(AppError::BadRequest(
+                    "Journal changed. Refresh review.".into(),
+                ));
+            }
+            let snapshot = scope.as_ref();
             let page = snapshot
                 .view
                 .review(&snapshot.journal)
@@ -543,6 +551,7 @@ pub(crate) async fn similar(
 ) -> Result<Response, AppError> {
     let today = parse_date("today", query.today, today_utc)?;
     let queued = queue_indices(query.queue.as_deref())?;
+    let scope = state.read_view(&headers).await?;
     answer(state, &headers, today, move |state, today| {
         let Picked {
             snapshot,
@@ -550,6 +559,13 @@ pub(crate) async fn similar(
             fingerprints,
             found,
         } = fingerprinted(state, |snapshot| {
+            // Select indices in the view but fingerprint and edit whole transactions.
+            if !Arc::ptr_eq(&scope.raw, &snapshot.raw) {
+                return Err(AppError::BadRequest(
+                    "Journal changed. Refresh review.".into(),
+                ));
+            }
+            let snapshot = scope.as_ref();
             let journal = &snapshot.journal;
             let Some(at) = position_of(snapshot, index) else {
                 return Err(AppError::NotFound(format!(
@@ -629,6 +645,7 @@ pub(crate) async fn similar_key(
         )));
     }
     let key = similarity_key(&raw);
+    let scope = state.read_view(&headers).await?;
     answer(state, &headers, today, move |state, today| {
         let Picked {
             snapshot,
@@ -636,6 +653,13 @@ pub(crate) async fn similar_key(
             fingerprints,
             found,
         } = fingerprinted(state, |snapshot| {
+            // Select indices in the view but fingerprint and edit whole transactions.
+            if !Arc::ptr_eq(&scope.raw, &snapshot.raw) {
+                return Err(AppError::BadRequest(
+                    "Journal changed. Refresh review.".into(),
+                ));
+            }
+            let snapshot = scope.as_ref();
             let journal = &snapshot.journal;
             let found = key.as_deref().map_or_else(review::Similar::default, |key| {
                 snapshot.view.review(journal).similar_by_key(

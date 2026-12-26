@@ -1,4 +1,6 @@
 <script lang="ts">
+    import {contexts} from "#lib/contexts/store.svelte.js";
+
     // A transaction, read-only and whole: date, status and description, the
     // comment, the "Tags:" line, then every posting with its full account,
     // amount and comment. The body of the journal card's detail sheet,
@@ -75,6 +77,7 @@
         >
             <div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
                 <span class={["min-w-0 font-medium [overflow-wrap:anywhere]", lotGenerated && "italic"]}>
+                    {#if posting.account && !contexts.matches(posting.account)}<span class="badge badge-xs badge-warning">Externa</span>{/if}
                     {posting.account}
                     {#if posting.generated !== undefined}
                         <span class="badge border-dashed badge-ghost badge-sm font-normal italic" title="Added by = {posting.generated.query}">auto</span>

@@ -59,6 +59,7 @@ mod benchmarks_api;
 mod budget_api;
 mod commodity_profile;
 mod conf_api;
+mod contexts;
 mod edit_api;
 mod error;
 mod export_cli;
@@ -197,8 +198,9 @@ struct SpaAssets;
 /// `--allow-origin` dev SPA must be allowed to send too: a statement upload
 /// (`POST /api/import/stage`) carries its file name in one, and which account
 /// of a multi-account file to read in the other.
-fn cors_headers() -> [HeaderName; 2] {
+fn cors_headers() -> [HeaderName; 3] {
     [
+        HeaderName::from_static(contexts::HEADER),
         HeaderName::from_static(import_api::FILENAME_HEADER),
         HeaderName::from_static(import_api::STATEMENT_HEADER),
     ]
@@ -264,6 +266,8 @@ pub use sync::{
 /// it (691 ms) and re-walked it through serde (242 ms). Serialized bytes are
 /// serialized once at build time, and `Bytes::clone` is a refcount bump.
 pub(crate) struct Snapshot {
+    context: contexts::Cache,
+    full_rows: Option<contexts::FullRows>,
     /// The journal every READ serves — reports, views, insights, holdings,
     /// checks: [`Self::raw`] processed as hledger reads it
     /// ([`ledgeline_core::pipeline::processed`]: lot tracking, inferred
@@ -367,6 +371,7 @@ impl Snapshot {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct JournalInfoBody<'a> {
+    context_id: String,
     #[serde(flatten)]
     info: wire::WireJournalInfo,
     generation: &'a str,
@@ -435,6 +440,7 @@ impl Snapshot {
             json_bytes(&wire::journal_to_accounts(&journal)),
             json_bytes(&JournalInfoBody {
                 info: wire::journal_to_info(&journal),
+                context_id: contexts::identity(&raw),
                 generation: generation_of(&etag),
                 outside_files: storage
                     .as_deref()
@@ -454,6 +460,8 @@ impl Snapshot {
             commodities,
             accounts,
             journal_info,
+            context: Default::default(),
+            full_rows: None,
             view: journal_api::ViewCache::warmed(&journal, storage, Arc::clone(book_cache)),
             projections: projection_cache::ProjectionCache::default(),
             conf: std::sync::OnceLock::new(),

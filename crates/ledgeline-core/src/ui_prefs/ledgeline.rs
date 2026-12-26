@@ -170,6 +170,18 @@ const SPECS: &[Spec] = &[
     HOLDINGS_LOOKUPS,
     INTRADAY_QUOTES,
     Spec {
+        key: "financialContexts",
+        kind: Kind::Names { max: 512 },
+    },
+    Spec {
+        key: "selectedContexts",
+        kind: Kind::Names { max: 512 },
+    },
+    Spec {
+        key: "contextExceptions",
+        kind: Kind::Names { max: 512 },
+    },
+    Spec {
         key: "lastProjectionId",
         kind: Kind::FileId,
     },
@@ -401,6 +413,9 @@ pub const SYNC_APPROVED: &str = "syncApproved";
 /// The [`REPORT_COMMODITIES`] choices name commodities, which likewise
 /// belong to one ledger, and so does [`EXCHANGE_RATES`].
 pub const PER_LEDGER: &[&str] = &[
+    "financialContexts",
+    "selectedContexts",
+    "contextExceptions",
     "lastProjectionId",
     "dismissedSuggestions",
     SYNC_DISMISSED,

@@ -11,7 +11,7 @@ import {decodeJournalSummary} from "#lib/api/journalViewDecode.js";
 import type {CommodityQuery} from "#lib/components/commodityChoice.js";
 import type {JournalSummary} from "#lib/journalView/types.js";
 import {commodityApiParams} from "./reports.svelte";
-import {createResource} from "./resource.svelte";
+import {createScopedResource} from "./resource.svelte";
 
 export interface HomeSummaryQuery {
     /** The journal generation the answer must describe. */
@@ -22,7 +22,7 @@ export interface HomeSummaryQuery {
     commodity: CommodityQuery;
 }
 
-export const homeSummary = createResource<HomeSummaryQuery, JournalSummary>(async (serverUrl, query) =>
+export const homeSummary = createScopedResource<HomeSummaryQuery, JournalSummary>(async (serverUrl, query) =>
     decodeJournalSummary(await new LedgelineApi(serverUrl).journalSummary(query.filter, undefined, null, commodityApiParams(query.commodity)))
 );
 

@@ -232,6 +232,9 @@ export interface UiPrefs {
      * stale id that no longer names a file is not an error state — the tab
      * falls back to seeding and clears it.
      */
+    financialContexts: string[];
+    selectedContexts: string[];
+    contextExceptions: string[];
     lastProjectionId: string | null;
     /** Which benchmark lines the Stocks value-over-time chart overlays, by catalog symbol. None by default. */
     benchmarks: string[];
@@ -371,6 +374,9 @@ export const UI_PREF_KEYS: readonly UiPrefKey[] = [
     "holdingsPieDimension",
     "holdingsLookups",
     "intradayQuotes",
+    "financialContexts",
+    "selectedContexts",
+    "contextExceptions",
     "lastProjectionId",
     "benchmarks",
     "reviewRecentLimit",
@@ -513,6 +519,9 @@ export const defaultUiPrefs = (): UiPrefs => ({
     holdingsPieDimension: "holding",
     holdingsLookups: "ask",
     intradayQuotes: false,
+    financialContexts: [],
+    selectedContexts: [],
+    contextExceptions: [],
     lastProjectionId: null,
     benchmarks: [],
     reviewRecentLimit: REVIEW_RECENT_LIMIT,
@@ -592,6 +601,9 @@ export function cleanUiPrefs(parsed: Record<string, unknown>): UiPrefs {
         intradayQuotes: flag(parsed.intradayQuotes, base.intradayQuotes),
         // A file id has no closed set to validate against, and the engine
         // re-validates its shape on every request anyway.
+        financialContexts: [],
+        selectedContexts: [],
+        contextExceptions: [],
         lastProjectionId: typeof parsed.lastProjectionId === "string" && parsed.lastProjectionId !== "" ? parsed.lastProjectionId : null,
         benchmarks: cleanBenchmarks(parsed.benchmarks),
         reviewRecentLimit: wholeIn(parsed.reviewRecentLimit, REVIEW_LIMIT_RANGE, REVIEW_RECENT_LIMIT),

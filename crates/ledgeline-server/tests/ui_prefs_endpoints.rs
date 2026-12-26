@@ -277,6 +277,34 @@ async fn the_last_projection_is_remembered_per_ledger() {
     assert_eq!(settings_files(&tree), [GLOBAL]);
 }
 
+#[tokio::test]
+async fn financial_contexts_are_private_per_journal_and_preserve_repeated_legacy_owners() {
+    let tree = Tree::new();
+    let patch = json!({
+        "financialContexts": ["Gabriel", "PJ"],
+        "selectedContexts": ["PJ"],
+        "contextExceptions": ["Assets:Antiga", "PJ", "Assets:Poupança antiga", "PJ"]
+    });
+    let (status, body) = tree.patch(patch.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    for key in ["financialContexts", "selectedContexts", "contextExceptions"] {
+        assert_eq!(body["prefs"][key], patch[key]);
+    }
+    tree.open("b");
+    assert_eq!(tree.get().await.1["prefs"]["selectedContexts"], json!([]));
+    tree.open("a");
+    let (_, body) = tree.get().await;
+    for key in ["financialContexts", "selectedContexts", "contextExceptions"] {
+        assert_eq!(body["prefs"][key], patch[key]);
+    }
+    assert_eq!(tree.read("a/main.journal").unwrap(), JOURNAL);
+    assert_eq!(settings_files(&tree), [GLOBAL]);
+    assert_eq!(
+        tree.pin("financialContexts", true).await.0,
+        StatusCode::BAD_REQUEST
+    );
+}
+
 /// A top-level `lastProjectionId` is from before it was kept per ledger and
 /// may name another ledger's file: it is ignored, and the first save drops it.
 #[tokio::test]

@@ -9,7 +9,7 @@ import type {CommodityQuery} from "#lib/components/commodityChoice.js";
 import type {FlowReport} from "#lib/reports/types.js";
 import {journal} from "./journal.svelte";
 import {commodityApiParams} from "./reports.svelte";
-import {createResource} from "./resource.svelte";
+import {createScopedResource} from "./resource.svelte";
 import {settings} from "./settings.svelte";
 
 /**
@@ -27,7 +27,7 @@ export function sameFlowsQuery(a: FlowsQueryParams, b: FlowsQueryParams): boolea
     return (Object.keys(a) as (keyof FlowsQueryParams)[]).every((key) => a[key] === b[key]);
 }
 
-export const flows = createResource<FlowsQueryParams, FlowReport>(async (serverUrl, query) =>
+export const flows = createScopedResource<FlowsQueryParams, FlowReport>(async (serverUrl, query) =>
     decodeFlowReport(await new LedgelineApi(serverUrl).incomeStatementFlows({from: query.from, to: query.to, ...commodityApiParams(query)}))
 );
 

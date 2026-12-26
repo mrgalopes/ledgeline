@@ -724,27 +724,31 @@ pub(crate) async fn cash_balances(
 ) -> Result<Response, AppError> {
     let conversion = query.conversion()?;
     let as_of = parse_date("asOf", query.as_of, today_utc)?;
-    conditional(state.snapshot(), &headers, move |snapshot| {
-        let journal = &snapshot.journal;
-        let classes = snapshot.view.classes(journal);
-        if conversion.is_identity() {
-            let view = cash_balances_view(journal, &classes, &as_of);
-            if view.commodities.len() < 2 {
-                return to_bytes(&CashBody {
-                    commodity_options: single_commodity_block(&view.commodities),
-                    meta: reports_api::WireReportMeta::converted(&ReportMeta::default()),
-                    view: &view,
-                });
+    conditional(
+        state.read_view(&headers).await?,
+        &headers,
+        move |snapshot| {
+            let journal = &snapshot.journal;
+            let classes = snapshot.view.classes(journal);
+            if conversion.is_identity() {
+                let view = cash_balances_view(journal, &classes, &as_of);
+                if view.commodities.len() < 2 {
+                    return to_bytes(&CashBody {
+                        commodity_options: single_commodity_block(&view.commodities),
+                        meta: reports_api::WireReportMeta::converted(&ReportMeta::default()),
+                        view: &view,
+                    });
+                }
             }
-        }
-        let prices = snapshot.view.report_prices(journal)?;
-        let shown = cash_balances_view_shown(journal, &classes, &as_of, &prices, &conversion)?;
-        to_bytes(&CashBody {
-            view: &shown.view,
-            commodity_options: reports_api::WireCommodities::from(&shown.commodities),
-            meta: reports_api::WireReportMeta::converted(&shown.meta),
-        })
-    })
+            let prices = snapshot.view.report_prices(journal)?;
+            let shown = cash_balances_view_shown(journal, &classes, &as_of, &prices, &conversion)?;
+            to_bytes(&CashBody {
+                view: &shown.view,
+                commodity_options: reports_api::WireCommodities::from(&shown.commodities),
+                meta: reports_api::WireReportMeta::converted(&shown.meta),
+            })
+        },
+    )
     .await
 }
 
@@ -1279,7 +1283,7 @@ pub(crate) async fn rows(
     let offset = query.offset.unwrap_or(0);
     let limit = query.limit.unwrap_or(DEFAULT_ROWS).min(MAX_ROWS);
     let pin_commodity = query.balance_commodity;
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let etag = dated_etag(&snapshot, &today);
     conditional_tagged(snapshot, etag, &headers, move |snapshot| {
         let journal = &snapshot.journal;
@@ -1300,23 +1304,35 @@ pub(crate) async fn rows(
             .map(|running| Pin::new(running, searched.as_deref(), pin_commodity.as_deref()))
             .transpose()?;
         let filtered = view.filtered(journal, &selection.filter);
-        let entry = view.diagnostics(journal, &today);
-        let declared = view.declared(journal);
-        let review = view.review(journal);
+        // Inline PATCH uses posting offsets. Always render the complete
+        // processed transaction, even when only one leg contributed to totals.
+        let (book, full_view) = snapshot
+            .full_rows
+            .as_ref()
+            .map_or((journal, view), |full| (&full.journal, &full.view));
+        let original = |position: u32| {
+            snapshot
+                .full_rows
+                .as_ref()
+                .map_or(position as usize, |full| full.positions[position as usize])
+        };
+        let entry = full_view.diagnostics(book, &today);
+        let declared = full_view.declared(book);
+        let review = full_view.review(book);
         let transfers = view.transfers(journal);
-        let context = RowContext::new(journal, &declared);
+        let context = RowContext::new(book, &declared);
         let review_row = |position: u32| {
-            let at = position as usize;
+            let at = original(position);
             ReviewRow::at(
                 &review,
                 at,
-                context.row(&journal.transactions[at], flags_of(&entry.diagnostics, at)),
+                context.row(&book.transactions[at], flags_of(&entry.diagnostics, at)),
             )
         };
         let (slots, hidden) = selection.slots(view, journal, &filtered);
         let half = |position: u32| TransferHalf {
             row: review_row(position),
-            compact: legs::compact(&journal.transactions[position as usize]),
+            compact: legs::compact(&book.transactions[original(position)]),
         };
         let window: Box<dyn Iterator<Item = &RowSlot>> = if selection.ascending {
             Box::new(slots.iter().rev().skip(offset).take(limit))
@@ -1332,7 +1348,12 @@ pub(crate) async fn rows(
                 Ok(JournalRow {
                     recognition_group: group,
                     row: review_row(position),
-                    compact: legs::row_compact(selection.leg_row(journal, &transfers, slot)),
+                    compact: match slot {
+                        RowSlot::Txn(p) if selection.transfer(&transfers, *p).is_none() => {
+                            legs::compact(&book.transactions[original(*p)])
+                        }
+                        _ => legs::row_compact(selection.leg_row(journal, &transfers, slot)),
+                    },
                     linked: transfers.is_linked(position),
                     transfer: selection.transfer(&transfers, position).map(|transfer| {
                         WireTransfer {
@@ -1388,32 +1409,44 @@ pub(crate) async fn layout_route(
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
     let selection = RowSelection::parse(&query)?;
-    conditional(state.snapshot(), &headers, move |snapshot| {
-        let journal = &snapshot.journal;
-        let view = &snapshot.view;
-        let filtered = view.filtered(journal, &selection.filter);
-        let (slots, _) = selection.slots(view, journal, &filtered);
-        let transfers = view.transfers(journal);
-        let shapes = view.shapes(journal);
-        // An ordinary row's shape is cached per snapshot; a transfer or a
-        // group row's is a constant.
-        let shape = |slot: &RowSlot| match slot {
-            RowSlot::Txn(position) if selection.transfer(&transfers, *position).is_none() => {
-                shapes[*position as usize]
-            }
-            _ => Shape::of(selection.leg_row(journal, &transfers, slot)),
-        };
-        let runs = if selection.ascending {
-            legs::runs(slots.iter().rev().map(shape))
-        } else {
-            legs::runs(slots.iter().map(shape))
-        };
-        to_bytes(&LayoutBody {
-            generation: generation_of(&snapshot.etag),
-            total: slots.len(),
-            runs,
-        })
-    })
+    conditional(
+        state.read_view(&headers).await?,
+        &headers,
+        move |snapshot| {
+            let journal = &snapshot.journal;
+            let view = &snapshot.view;
+            let filtered = view.filtered(journal, &selection.filter);
+            let (slots, _) = selection.slots(view, journal, &filtered);
+            let transfers = view.transfers(journal);
+            let shapes = match &snapshot.full_rows {
+                Some(full) => full.view.shapes(&full.journal),
+                None => view.shapes(journal),
+            };
+            // An ordinary row's shape is cached per snapshot; a transfer or a
+            // group row's is a constant.
+            let shape = |slot: &RowSlot| match slot {
+                RowSlot::Txn(position) if selection.transfer(&transfers, *position).is_none() => {
+                    shapes[snapshot
+                        .full_rows
+                        .as_ref()
+                        .map_or(*position as usize, |full| {
+                            full.positions[*position as usize]
+                        })]
+                }
+                _ => Shape::of(selection.leg_row(journal, &transfers, slot)),
+            };
+            let runs = if selection.ascending {
+                legs::runs(slots.iter().rev().map(shape))
+            } else {
+                legs::runs(slots.iter().map(shape))
+            };
+            to_bytes(&LayoutBody {
+                generation: generation_of(&snapshot.etag),
+                total: slots.len(),
+                runs,
+            })
+        },
+    )
     .await
 }
 
@@ -1440,14 +1473,18 @@ pub(crate) async fn running_route(
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
     let root = query.account;
-    conditional(state.snapshot(), &headers, move |snapshot| {
-        let journal = &snapshot.journal;
-        let running = snapshot.view.running(journal, &root)?;
-        to_bytes(&WithGeneration {
-            generation: generation_of(&snapshot.etag),
-            body: WireRunningSummary::new(journal, &running.balance, &running.marks),
-        })
-    })
+    conditional(
+        state.read_view(&headers).await?,
+        &headers,
+        move |snapshot| {
+            let journal = &snapshot.journal;
+            let running = snapshot.view.running(journal, &root)?;
+            to_bytes(&WithGeneration {
+                generation: generation_of(&snapshot.etag),
+                body: WireRunningSummary::new(journal, &running.balance, &running.marks),
+            })
+        },
+    )
     .await
 }
 
@@ -1493,7 +1530,7 @@ pub(crate) async fn running_series_route(
     let root = query.account;
     // `""` is a commodity (bare-number amounts), not "none asked": absent is.
     let requested = query.commodity;
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let etag = dated_etag(&snapshot, &today);
     conditional_tagged(snapshot, etag, &headers, move |snapshot| {
         let journal = &snapshot.journal;
@@ -1654,7 +1691,7 @@ pub(crate) async fn summary_route(
     )?;
     let mode = recognition_mode(query.recognition.as_deref())?;
     let expand = query.expand;
-    let snapshot = state.snapshot();
+    let snapshot = state.read_view(&headers).await?;
     let etag = dated_etag(&snapshot, &review.today);
     conditional_tagged(snapshot, etag, &headers, move |snapshot| {
         let cache = &snapshot.view;
@@ -1843,32 +1880,36 @@ pub(crate) async fn chart_route(
         category,
         max: query.max.unwrap_or(DEFAULT_GROUPS).clamp(1, MAX_GROUPS),
     };
-    conditional(state.snapshot(), &headers, move |snapshot| {
-        let cache = &snapshot.view;
-        let filtered = cache.filtered(&snapshot.journal, &filter);
-        let (classes, signs, declared, money) = (
-            cache.classes(&snapshot.journal),
-            cache.signs(&snapshot.journal),
-            cache.declared(&snapshot.journal),
-            cache.money(&snapshot.journal),
-        );
-        let view = journal_view(snapshot, &classes, &signs, &declared, &money);
-        // Postings, never rows: a collapsed transfer still charts both halves.
-        if conversion.is_identity() {
-            return to_bytes(&ChartBody {
+    conditional(
+        state.read_view(&headers).await?,
+        &headers,
+        move |snapshot| {
+            let cache = &snapshot.view;
+            let filtered = cache.filtered(&snapshot.journal, &filter);
+            let (classes, signs, declared, money) = (
+                cache.classes(&snapshot.journal),
+                cache.signs(&snapshot.journal),
+                cache.declared(&snapshot.journal),
+                cache.money(&snapshot.journal),
+            );
+            let view = journal_view(snapshot, &classes, &signs, &declared, &money);
+            // Postings, never rows: a collapsed transfer still charts both halves.
+            if conversion.is_identity() {
+                return to_bytes(&ChartBody {
+                    generation: generation_of(&snapshot.etag),
+                    body: chart(view, &filtered.positions, &filter, &spec, mode),
+                    meta: reports_api::WireReportMeta::converted(&ReportMeta::default()),
+                });
+            }
+            let prices = cache.report_prices(&snapshot.journal)?;
+            let shown = shown_insights(view, &filtered.positions, &filter, &prices, &conversion)?;
+            to_bytes(&ChartBody {
                 generation: generation_of(&snapshot.etag),
-                body: chart(view, &filtered.positions, &filter, &spec, mode),
-                meta: reports_api::WireReportMeta::converted(&ReportMeta::default()),
-            });
-        }
-        let prices = cache.report_prices(&snapshot.journal)?;
-        let shown = shown_insights(view, &filtered.positions, &filter, &prices, &conversion)?;
-        to_bytes(&ChartBody {
-            generation: generation_of(&snapshot.etag),
-            body: chart(shown.view(view), &filtered.positions, &filter, &spec, mode),
-            meta: reports_api::WireReportMeta::converted(&shown.meta),
-        })
-    })
+                body: chart(shown.view(view), &filtered.positions, &filter, &spec, mode),
+                meta: reports_api::WireReportMeta::converted(&shown.meta),
+            })
+        },
+    )
     .await
 }
 
@@ -1935,43 +1976,47 @@ pub(crate) async fn position_route(
     let tindex = query.index;
     let mode = recognition_mode(query.recognition.as_deref())?;
     let expand = query.expand;
-    conditional(state.snapshot(), &headers, move |snapshot| {
-        let filtered = snapshot.view.filtered(&snapshot.journal, &filter);
-        let transfers = snapshot.view.transfers(&snapshot.journal);
-        let grouped = recognition_rows(
-            &snapshot.view,
-            &snapshot.journal,
-            &filter,
-            &filtered.rows,
-            mode,
-            expand.as_deref(),
-        );
-        let at = position_of(snapshot, tindex);
-        // The row a filtered row position shows at: itself, or the
-        // group row of its month when that is collapsed.
-        let slot_of = |position: u32| match &grouped {
-            None => filtered.rows.iter().position(|p| *p == position),
-            Some(grouped) => grouped.slots.iter().position(|slot| match slot {
-                RowSlot::Txn(p) => *p == position,
-                RowSlot::Group(group) => !group.expanded && group.members.contains(&position),
-            }),
-        };
-        let row = at.and_then(|at| {
-            let at = u32::try_from(at).ok()?;
-            slot_of(at).or_else(|| {
-                let partner = transfers.get(at)?.partner(at);
-                filtered.positions.contains(&at).then(|| slot_of(partner))?
+    conditional(
+        state.read_view(&headers).await?,
+        &headers,
+        move |snapshot| {
+            let filtered = snapshot.view.filtered(&snapshot.journal, &filter);
+            let transfers = snapshot.view.transfers(&snapshot.journal);
+            let grouped = recognition_rows(
+                &snapshot.view,
+                &snapshot.journal,
+                &filter,
+                &filtered.rows,
+                mode,
+                expand.as_deref(),
+            );
+            let at = position_of(snapshot, tindex);
+            // The row a filtered row position shows at: itself, or the
+            // group row of its month when that is collapsed.
+            let slot_of = |position: u32| match &grouped {
+                None => filtered.rows.iter().position(|p| *p == position),
+                Some(grouped) => grouped.slots.iter().position(|slot| match slot {
+                    RowSlot::Txn(p) => *p == position,
+                    RowSlot::Group(group) => !group.expanded && group.members.contains(&position),
+                }),
+            };
+            let row = at.and_then(|at| {
+                let at = u32::try_from(at).ok()?;
+                slot_of(at).or_else(|| {
+                    let partner = transfers.get(at)?.partner(at);
+                    filtered.positions.contains(&at).then(|| slot_of(partner))?
+                })
+            });
+            to_bytes(&PositionBody {
+                generation: generation_of(&snapshot.etag),
+                position: row,
+                date: at.map(|at| snapshot.journal.transactions[at].date.as_str()),
+                total: grouped
+                    .as_ref()
+                    .map_or(filtered.rows.len(), |g| g.slots.len()),
             })
-        });
-        to_bytes(&PositionBody {
-            generation: generation_of(&snapshot.etag),
-            position: row,
-            date: at.map(|at| snapshot.journal.transactions[at].date.as_str()),
-            total: grouped
-                .as_ref()
-                .map_or(filtered.rows.len(), |g| g.slots.len()),
-        })
-    })
+        },
+    )
     .await
 }
 

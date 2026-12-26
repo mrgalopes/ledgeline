@@ -12,7 +12,7 @@ import {decodeCashBalances} from "#lib/api/journalViewDecode.js";
 import type {CommodityQuery} from "#lib/components/commodityChoice.js";
 import type {CashBalancesView} from "#lib/journalView/types.js";
 import {commodityApiParams} from "./reports.svelte";
-import {createResource} from "./resource.svelte";
+import {createScopedResource} from "./resource.svelte";
 
 export interface CashBalancesQuery {
     /** Inclusive as-of date: the browser's local today. */
@@ -23,7 +23,7 @@ export interface CashBalancesQuery {
     commodity?: CommodityQuery | null;
 }
 
-export const cashBalances = createResource<CashBalancesQuery, CashBalancesView>(async (serverUrl, query) =>
+export const cashBalances = createScopedResource<CashBalancesQuery, CashBalancesView>(async (serverUrl, query) =>
     decodeCashBalances(
         await new LedgelineApi(serverUrl).cashBalances(
             query.asOf,

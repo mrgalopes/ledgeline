@@ -1,4 +1,6 @@
 <script lang="ts">
+    import {contexts} from "#lib/contexts/store.svelte.js";
+
     // Where the CSV lands and which journal the transactions go into.
     //
     // The journal select shows each file's transaction count and newest date
@@ -37,6 +39,10 @@
     // Unwritable targets are OFFERED but not selectable — a symlink or a file
     // outside the include root is still worth naming, so the user can see why
     // the one they expected is not an option.
+    function preferred(label: string) {
+        const parts = label.split(/[/_. -]/);
+        return contexts.prefs.selected.some((name) => parts.includes(name));
+    }
     const selectable = $derived(journals.filter((journal) => journal.writable));
     const unwritable = $derived(journals.filter((journal) => !journal.writable));
 </script>
@@ -74,7 +80,7 @@
             >
                 <option value="">Choose a journal…</option>
                 {#each selectable as journal (journal.id)}
-                    <option value={journal.id}>{journalOptionLabel(journal)}</option>
+                    <option value={journal.id}>{preferred(journal.label) ? "★ " : ""}{journalOptionLabel(journal)}</option>
                 {/each}
             </select>
         </label>

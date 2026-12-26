@@ -1,0 +1,38 @@
+commodity 1.00 BRL
+P 2026-01-01 USD 5 BRL
+P 2026-01-01 FII 10 BRL
+P 2026-02-01 FII 12 BRL
+
+2026-01-01 Receita
+    Assets:PJ:Banco  100.10 BRL
+    Income:PJ:Serviços
+
+2026-01-02 Distribuição
+    Assets:Gabriel:Banco  50 BRL
+    Equity:PJ:Lucros
+
+2026-01-03 Compras
+    Expenses:PJ:Taxa  0.10 BRL
+    Expenses:Conjunto:Casa  20 BRL
+    Assets:PJ:Banco
+
+2026-01-04 Legado
+    Assets:Antiga  3 BRL
+    Equity:Inicial
+
+2026-01-05 Outros
+    Assets:PJ2:Banco  7 BRL
+    Assets:DespesasPJ:Banco  8 BRL
+    Income:PJ2:Outros
+
+2026-01-06 Investimento
+    Assets:PJ:Fundos  2 FII @ 10 BRL
+    Assets:PJ:Banco
+
+2026-02-02 Câmbio
+    Assets:PJ:Dólar  2 USD
+    Income:PJ:Exterior
+
+2026-02-03 Aporte
+    Assets:Terceiros:Pai  10 EUR
+    Equity:Terceiros:Aportes

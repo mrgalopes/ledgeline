@@ -25,6 +25,7 @@
 // request failed, and it is why the error branch may never be gated on the
 // payload being null (see `dataView`).
 
+import {contexts} from "#lib/contexts/store.svelte.js";
 import {dataView, type DataView, type LoadStatus} from "./loadState";
 
 /** An async payload fetched for a query, plus everything a surface needs to render it. */
@@ -68,9 +69,14 @@ export interface Resource<Q, T> {
  * Call once at module scope: the returned object owns module-level `$state` and
  * is the singleton the app shares, exactly as the four hand-written stores were.
  */
-export function createResource<Q, T>(fetcher: (serverUrl: string, query: Q) => Promise<T>): Resource<Q, T> {
+export function createScopedResource<Q, T>(fetcher: (serverUrl: string, query: Q) => Promise<T>): Resource<Q, T> {
+    return createResource(fetcher, () => contexts.changes);
+}
+
+export function createResource<Q, T>(fetcher: (serverUrl: string, query: Q) => Promise<T>, scope: () => number = () => 0): Resource<Q, T> {
     // One value, never two — see (2) above.
-    let loaded = $state<{query: Q; value: T} | null>(null);
+    let answer = $state<{query: Q; value: T; scope: number} | null>(null);
+    const loaded = $derived(answer?.scope === scope() ? answer : null);
     let status = $state<LoadStatus>("idle");
     let error = $state<Error | null>(null);
     let seq = 0;
@@ -78,11 +84,12 @@ export function createResource<Q, T>(fetcher: (serverUrl: string, query: Q) => P
     // A local, not a method: `load` is also called detached from the object.
     async function run(task: () => Promise<{query: Q; value: T}>): Promise<void> {
         const token = ++seq;
+        const started = scope();
         status = "loading";
         try {
             const next = await task();
             if (token !== seq) return;
-            loaded = next;
+            answer = {...next, scope: started};
             status = "ready";
             error = null;
         } catch (cause) {

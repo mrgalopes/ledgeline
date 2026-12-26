@@ -1,5 +1,7 @@
 <script lang="ts">
     import "../app.css";
+    import {contexts} from "#lib/contexts/store.svelte.js";
+    import ContextPicker from "#lib/contexts/ContextPicker.svelte";
     import {untrack} from "svelte";
     import {afterNavigate, goto} from "$app/navigation";
     import {resolve} from "$app/paths";
@@ -185,6 +187,13 @@
         void settings.serverNonce;
         if (serverUrl === null) return;
         void settings.loadUiPrefs(serverUrl);
+    });
+    $effect(() => {
+        if (!settings.uiPrefsReady) return;
+        const id = journal.contextId;
+        const accounts = journal.allAccountNames;
+        const files = settings.canPinToLedger;
+        untrack(() => contexts.open(id, accounts, files ? settings.contextPreferences : undefined, files ? settings.saveContexts : undefined));
     });
     let lastVerified = settings.serverNonce;
     // Every SUCCESSFUL verification refetches — keyed on settings.serverNonce,
@@ -455,6 +464,7 @@
                         </button>
                     {/if}
                     {#if !native}<SyncStatusDot />{/if}
+                    {#if ledgerOpen}<ContextPicker accounts={journal.allAccountNames} />{/if}
                     <ProblemsBadge />
                     {#if conn !== "none"}
                         <!-- Every resource on screen, not just the journal —

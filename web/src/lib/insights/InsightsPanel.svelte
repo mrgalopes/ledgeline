@@ -86,7 +86,7 @@
     // reader, and the collapsed header shows the ACTIVE tab's figure.
     $effect(() => {
         const serverUrl = settings.serverUrl;
-        const generation = journal.generation;
+        const generation = journal.viewGeneration;
         if (serverUrl === null || generation === null || settings.insightsTab !== "balances") return;
         void cashBalances.load(serverUrl, {asOf: today(), generation, commodity});
     });
@@ -118,7 +118,7 @@
     const rangeTo = $derived(filters.value.to);
     $effect(() => {
         const serverUrl = settings.serverUrl;
-        const generation = journal.generation;
+        const generation = journal.viewGeneration;
         const account = pinAccount;
         if (serverUrl === null || generation === null || account === null) return;
         if (!settings.insightsOpen || settings.insightsTab !== "balances" || running.refused(account)) return;
