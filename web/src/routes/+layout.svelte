@@ -159,6 +159,7 @@
         const path = page.url.pathname;
         const all = [
             {id: "journal", href: resolve("/"), label: "Journal", active: path === "/"},
+            {id: "cards", href: resolve("/cards"), label: "Cartões", active: path.startsWith("/cards")},
             {id: "holdings", href: resolve("holdings"), label: "Holdings", active: path.startsWith("/holdings")},
             {id: "budget", href: resolve("budget"), label: "Budget", active: path.startsWith("/budget")},
             {id: "projections", href: resolve("projections"), label: "Projections", active: path.startsWith("/projections")},
@@ -298,6 +299,7 @@
 
     const sectionHrefs: Record<SectionId, string> = {
         journal: resolve("/"),
+        cards: resolve("/cards"),
         holdings: resolve("holdings"),
         budget: resolve("budget"),
         projections: resolve("projections"),

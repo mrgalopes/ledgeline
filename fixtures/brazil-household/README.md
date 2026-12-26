@@ -26,6 +26,8 @@ fixture on December 26, 2026.
 
 - [Cash balances and recent card purchases](screenshots/balances.png)
 - [Spending and recent transactions](screenshots/journal.png)
+- [January card statement and recorded installments](screenshots/cards-january.png)
+- [December card statement and shared receivables](screenshots/cards-december.png)
 
 ## Open the demo
 
@@ -63,3 +65,38 @@ history, nonpositive liabilities, zero closed balances, and custody neutrality.
 For reports and screenshots, choose a date between January 2025 and December
 2026. The monthly budget covers food, groceries, and leisure. Share tickers,
 descriptions, and prices are examples for software development, not market data.
+
+## Credit-card statements
+
+Open **Cartões** to inspect the bank-side postings for Aurora, Horizonte, Cedro,
+and Violeta. Their closing/due days are respectively 20/28, 25/5, 10/18, and
+15/22. Once per card, a zero-value configuration transaction declares
+`card-close: N, card-due: N` tags. The earliest valid marker is the default;
+manual settings in **Configurar fechamento** override it for that journal in
+this browser. No account names or institution names imply a closing day.
+Other journals can use the same optional marker or configure each card in the UI.
+
+The statement selector names the **due month**. A closing day belongs to the
+current cycle; a purchase on the next day enters the next cycle. The due date
+uses the closing month when its configured day is later than the closing
+day, otherwise the following month. Days absent in a month use its last day;
+closing and due dates can therefore coincide in a short month. Banks can assign a purchase differently; adjust its posting
+date to match the bank's booking date.
+
+The fixture includes six separately booked notebook installments through May
+2027, four shared lodging installments, three bicycle installments, a fully
+receivable-funded charge, a refund, payments, and purchases on both sides of
+Aurora's cutoff. Future commitments include only transactions already booked;
+the app never expands an installment label into new entries. Shared purchases
+show the full liability amount, with the `Recebíveis` portion separately.
+Receivable recognition uses account segments `Recebíveis`, `Recebiveis`,
+`Receivable(s)`, or `Debtor(s)`. Ambiguous splits across several liabilities
+show “A conferir” rather than asserting a personal/receivable allocation.
+
+Totals are purchases, refunds, and adjustments in the cycle. Payments and
+opening balances remain visible but are excluded from these spending totals.
+This view does not roll forward prior debt or determine whether a statement
+has been paid. Currency totals remain separate.
+
+The existing diagnostics report the booked future installments as future-date
+findings. Those dates are intentional in this fixture.

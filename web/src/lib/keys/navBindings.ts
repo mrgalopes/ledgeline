@@ -19,7 +19,7 @@ import {zoomBindings} from "#ui/keys/zoomBindings.js";
 import {settingsBindings} from "#lib/keys/settingsKeys.js";
 import {PRIORITY, type Layer} from "#ui/keys/types.js";
 
-type Route = "/" | "/holdings" | "/budget" | "/projections" | "/reports" | "/imports" | "/settings" | "/assistant";
+type Route = "/cards" | "/" | "/holdings" | "/budget" | "/projections" | "/reports" | "/imports" | "/settings" | "/assistant";
 
 /**
  * No `svelte/no-navigation-without-resolve` disable is needed anywhere in this
@@ -53,6 +53,7 @@ export function globalLayer(): Layer {
             // invoicer (`#ui/keys/zoomBindings.ts` says why they are `always`).
             ...zoomBindings("Global"),
             {keys: "g j", label: "Go to Journal", group: "Navigation", run: to("/")},
+            {keys: "g c", label: "Go to Cartões", group: "Navigation", run: to("/cards")},
             {keys: "g h", label: "Go to Holdings", group: "Navigation", run: to("/holdings")},
             {keys: "g b", label: "Go to Budget", group: "Navigation", run: to("/budget")},
             {keys: "g p", label: "Go to Projections", group: "Navigation", run: to("/projections")},

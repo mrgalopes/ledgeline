@@ -218,6 +218,29 @@ for description, category, card, amount in (
 ):
     transfer("2026-12-26", description, category, card, amount)
 
+for card, close, due in ((cards[0], 20, 28), (cards[1], 25, 5), (cards[2], 10, 18), (shared_card, 15, 22)):
+    transaction("2026-11-01", f"Configuração fictícia do cartão\n    ; card-close: {close}, card-due: {due}",
+                posting(card, 0), posting(opening, 0))
+for number in range(1, 7):
+    month_index = 11 + number - 1
+    year, month = 2026 + month_index // 12, month_index % 12 + 1
+    transfer(f"{year}-{month:02}-12", f"Notebook Oficina Digital | {number:02}/06",
+             expenses + "Conforto:Computador / Eletrônicos", cards[0], 450)
+for number in range(1, 5):
+    month_index = 11 + number - 1
+    year, month = 2026 + month_index // 12, month_index % 12 + 1
+    transaction(f"{year}-{month:02}-18", f"Hospedagem Serra Azul com Lia | {number:02}/04",
+                posting(expenses + "Prazeres:Diversão:Viagens", 180),
+                posting(receivables[-1], 120), posting(cards[0], -300))
+transfer("2026-12-19", "Consulta adiantada para Lia", receivables[-1], cards[0], 240)
+transfer("2026-12-20", "Farmácia Jardim | no fechamento", expenses + "Gastos Fixos:Saúde e Beleza:Farmácia", cards[0], 63)
+transfer("2026-12-21", "Loja Tecidos | após fechamento", expenses + "Conforto:Roupas", cards[0], 95)
+transfer("2026-12-22", "Estorno parcial | Loja Tecidos", cards[0], expenses + "Conforto:Roupas", 25)
+for number in range(1, 4):
+    month_index = 11 + number - 1
+    year, month = 2026 + month_index // 12, month_index % 12 + 1
+    transfer(f"{year}-{month:02}-27", f"Bicicleta Trilhas | {number:02}/03", expenses + "Prazeres:Diversão:Passeios", cards[1], 280)
+
 balances = defaultdict(Decimal)
 for date, _, description, ps in sorted(transactions):
     transaction_totals = defaultdict(Decimal)

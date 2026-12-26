@@ -7676,6 +7676,26 @@ P 2026-12-26 "BTC" 364088.89 BRL
     Assets:Terceiros:Tia:Aurora:Cofrinho  86 "BRL"
     Liabilities:Terceiros:Tia:Valores em Custódia  -86 "BRL"
 
+2026-11-01 * Configuração fictícia do cartão
+    ; card-close: 20, card-due: 28
+    Liabilities:Alex:Cartão de Crédito Aurora  0 "BRL"
+    Equity:Saldos Iniciais  0 "BRL"
+
+2026-11-01 * Configuração fictícia do cartão
+    ; card-close: 25, card-due: 5
+    Liabilities:Alex:Cartão de Crédito Horizonte  0 "BRL"
+    Equity:Saldos Iniciais  0 "BRL"
+
+2026-11-01 * Configuração fictícia do cartão
+    ; card-close: 10, card-due: 18
+    Liabilities:Alex:Cartão de Crédito Cedro  0 "BRL"
+    Equity:Saldos Iniciais  0 "BRL"
+
+2026-11-01 * Configuração fictícia do cartão
+    ; card-close: 15, card-due: 22
+    Liabilities:Conjunto:Cartão de Crédito Violeta  0 "BRL"
+    Equity:Saldos Iniciais  0 "BRL"
+
 2026-11-02 * Salário | Oficina Aurora
     Assets:Alex:Ativos Atuais:CC Aurora  7200 "BRL"
     Income:Alex:Salário  -7200 "BRL"
@@ -8092,6 +8112,10 @@ P 2026-12-26 "BTC" 364088.89 BRL
     Expenses:Conjunto:Casa  850 "BRL"
     Assets:Conjunto:Ativos Atuais:CC Violeta  -850 "BRL"
 
+2026-12-12 * Notebook Oficina Digital | 01/06
+    Expenses:Alex:Conforto:Computador / Eletrônicos  450 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -450 "BRL"
+
 2026-12-13 * Corrida urbana
     Expenses:Alex:Gastos Fixos:Transporte:Transporte Particular  60 "BRL"
     Liabilities:Alex:Cartão de Crédito Horizonte  -60 "BRL"
@@ -8204,9 +8228,18 @@ P 2026-12-26 "BTC" 364088.89 BRL
     Assets:Alex:Ativos Atuais:CC Cedro  47 "BRL"
     Income:Alex:Rendimentos FII:TORR11  -47 "BRL"
 
+2026-12-18 * Hospedagem Serra Azul com Lia | 01/04
+    Expenses:Alex:Prazeres:Diversão:Viagens  180 "BRL"
+    Assets:Alex:Recebíveis:Lia  120 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -300 "BRL"
+
 2026-12-19 * Restaurante Mesa da Vila
     Expenses:Alex:Gastos Fixos:Alimentação:Refeições Fora  193 "BRL"
     Assets:Alex:Ativos Atuais:Mesa Benefícios:Refeição  -193 "BRL"
+
+2026-12-19 * Consulta adiantada para Lia
+    Assets:Alex:Recebíveis:Lia  240 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -240 "BRL"
 
 2026-12-20 * Padaria Manhã Clara
     Expenses:Alex:Gastos Fixos:Alimentação:Padaria  111 "BRL"
@@ -8220,13 +8253,25 @@ P 2026-12-26 "BTC" 364088.89 BRL
     Expenses:Nimbo Software:Gastos Fixos:Taxas Municipais  75 "BRL"
     Assets:Nimbo Software:Ativos Atuais:CC Horizonte Empresas  -75 "BRL"
 
+2026-12-20 * Farmácia Jardim | no fechamento
+    Expenses:Alex:Gastos Fixos:Saúde e Beleza:Farmácia  63 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -63 "BRL"
+
 2026-12-21 * Jantar em casa
     Expenses:Alex:Gastos Fixos:Alimentação:Delivery Comida  87 "BRL"
     Assets:Alex:Ativos Atuais:Mesa Benefícios:Livre  -87 "BRL"
 
+2026-12-21 * Loja Tecidos | após fechamento
+    Expenses:Alex:Conforto:Roupas  95 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -95 "BRL"
+
 2026-12-22 * Pagamento integral | Violeta
     Liabilities:Conjunto:Cartão de Crédito Violeta  1340 "BRL"
     Assets:Conjunto:Ativos Atuais:CC Violeta  -1340 "BRL"
+
+2026-12-22 * Estorno parcial | Loja Tecidos
+    Liabilities:Alex:Cartão de Crédito Aurora  25 "BRL"
+    Expenses:Alex:Conforto:Roupas  -25 "BRL"
 
 2026-12-23 * Compra com liquidação em dois dias | NMBR3
     Assets:Alex:Investimentos:Cedro Investimentos:Ações:NMBR3  10 "NMBR3" @ 15 BRL
@@ -8291,6 +8336,53 @@ P 2026-12-26 "BTC" 364088.89 BRL
 2026-12-26 * Mercado da casa | compras de fim de semana
     Expenses:Conjunto:Mercado  160 "BRL"
     Liabilities:Conjunto:Cartão de Crédito Violeta  -160 "BRL"
+
+2026-12-27 * Bicicleta Trilhas | 01/03
+    Expenses:Alex:Prazeres:Diversão:Passeios  280 "BRL"
+    Liabilities:Alex:Cartão de Crédito Horizonte  -280 "BRL"
+
+2027-01-12 * Notebook Oficina Digital | 02/06
+    Expenses:Alex:Conforto:Computador / Eletrônicos  450 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -450 "BRL"
+
+2027-01-18 * Hospedagem Serra Azul com Lia | 02/04
+    Expenses:Alex:Prazeres:Diversão:Viagens  180 "BRL"
+    Assets:Alex:Recebíveis:Lia  120 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -300 "BRL"
+
+2027-01-27 * Bicicleta Trilhas | 02/03
+    Expenses:Alex:Prazeres:Diversão:Passeios  280 "BRL"
+    Liabilities:Alex:Cartão de Crédito Horizonte  -280 "BRL"
+
+2027-02-12 * Notebook Oficina Digital | 03/06
+    Expenses:Alex:Conforto:Computador / Eletrônicos  450 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -450 "BRL"
+
+2027-02-18 * Hospedagem Serra Azul com Lia | 03/04
+    Expenses:Alex:Prazeres:Diversão:Viagens  180 "BRL"
+    Assets:Alex:Recebíveis:Lia  120 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -300 "BRL"
+
+2027-02-27 * Bicicleta Trilhas | 03/03
+    Expenses:Alex:Prazeres:Diversão:Passeios  280 "BRL"
+    Liabilities:Alex:Cartão de Crédito Horizonte  -280 "BRL"
+
+2027-03-12 * Notebook Oficina Digital | 04/06
+    Expenses:Alex:Conforto:Computador / Eletrônicos  450 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -450 "BRL"
+
+2027-03-18 * Hospedagem Serra Azul com Lia | 04/04
+    Expenses:Alex:Prazeres:Diversão:Viagens  180 "BRL"
+    Assets:Alex:Recebíveis:Lia  120 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -300 "BRL"
+
+2027-04-12 * Notebook Oficina Digital | 05/06
+    Expenses:Alex:Conforto:Computador / Eletrônicos  450 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -450 "BRL"
+
+2027-05-12 * Notebook Oficina Digital | 06/06
+    Expenses:Alex:Conforto:Computador / Eletrônicos  450 "BRL"
+    Liabilities:Alex:Cartão de Crédito Aurora  -450 "BRL"
 
 ~ monthly
     Expenses:Alex:Gastos Fixos:Mercado / Conveniência  500 BRL
