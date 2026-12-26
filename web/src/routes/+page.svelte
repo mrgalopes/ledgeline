@@ -31,6 +31,7 @@
     import {matches} from "#lib/stores/matches.svelte.js";
     import {onServerReady} from "#lib/stores/serverWatch.svelte.js";
     import {settings} from "#lib/stores/settings.svelte.js";
+    import AccountOverview from "#lib/contexts/AccountOverview.svelte";
 
     const period = $derived(periodLabel(filters.value.from, filters.value.to));
 
@@ -172,15 +173,15 @@
     onServerReady(() => void journal.refresh());
 </script>
 
-<svelte:head><title>Ledgeline — Journal</title></svelte:head>
+<svelte:head><title>Ledgeline — Visão geral</title></svelte:head>
 
-<!-- From `md` the page is exactly one window tall and only the transaction
-     list scrolls: the window less the chrome above <main> (`--ll-chrome-top`:
-     the HTML header, or the iOS app's native bar) and 4rem of padding and gaps.
-     Below `md` the filter bar and insights alone are taller than a phone, and
-     a fixed height squeezed the list to nothing; there the page scrolls and the
-     list (TransactionTable) takes a screenful of its own. -->
-<div class="flex min-h-0 flex-col gap-3 md:h-[calc(100dvh-4rem-var(--ll-chrome-top))]">
+{#if !loadFailed && journal.generation !== null}
+    <AccountOverview />
+{/if}
+
+<!-- The journal below the overview keeps a window-height workspace on desktop.
+     On phones it grows with its filters, insights and transaction list. -->
+<div id="journal" class="flex min-h-0 scroll-mt-4 flex-col gap-3 md:h-[calc(100dvh-4rem-var(--ll-chrome-top))]">
     <FilterBar accountNames={journal.accountNames} />
 
     <!-- The summaries are suppressed rather than fed an empty journal: zeroes

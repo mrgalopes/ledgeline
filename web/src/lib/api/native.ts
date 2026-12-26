@@ -1475,17 +1475,21 @@ export interface HoldingsBenchmarksQuery extends HoldingsSeriesQuery {
 export interface LedgelineApiOptions {
     signal?: AbortSignal;
     timeoutMs?: number;
+    /** A consolidated overview must include accounts outside the active context. */
+    context?: "selected" | "all";
 }
 
 export class LedgelineApi {
     readonly baseUrl: string;
     private readonly signal?: AbortSignal;
     private readonly timeoutMs: number;
+    private readonly context: "selected" | "all";
 
     constructor(baseUrl: string, options?: LedgelineApiOptions) {
         this.baseUrl = baseUrl.replace(/\/+$/, "");
         this.signal = options?.signal;
         this.timeoutMs = options?.timeoutMs ?? REQUEST_TIMEOUT_MS;
+        this.context = options?.context ?? "selected";
     }
 
     /**
@@ -1502,7 +1506,11 @@ export class LedgelineApi {
             let response: Response;
             try {
                 // no-store: report data must always come from the live engine, never the HTTP cache
-                response = await fetch(url, {headers: authHeaders({Accept: "application/json", ...contexts.headers(route)}), cache: "no-store", signal});
+                response = await fetch(url, {
+                    headers: authHeaders({Accept: "application/json", ...(this.context === "all" ? {} : contexts.headers(route))}),
+                    cache: "no-store",
+                    signal,
+                });
             } catch (cause) {
                 throw new ApiUnreachableError(`Cannot reach the Ledgeline engine at ${this.baseUrl} (network or CORS failure)`, {cause});
             }
