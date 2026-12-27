@@ -669,6 +669,61 @@ fn dry_run_body(stage_id: &str, rules_id: &str) -> Value {
     })
 }
 
+#[tokio::test]
+async fn itau_ofx_assertion_uses_the_same_id_filtered_entries_as_preview() {
+    let dir = TempDir::new().expect("synthetic demo directory");
+    std::fs::write(
+        dir.path().join("main.journal"),
+        include_str!("../../../fixtures/itau-input/demo.journal"),
+    )
+    .unwrap();
+    std::fs::create_dir(dir.path().join("import")).unwrap();
+    std::fs::write(
+        dir.path().join("import/bank.csv.rules"),
+        include_str!("../../../fixtures/itau-input/conta-corrente-simulada.csv.rules"),
+    )
+    .unwrap();
+    let state = open_journal(dir.path().join("main.journal")).unwrap();
+    let tree = Tree { dir, state };
+    let (status, staged) = upload(
+        &tree,
+        "conta-simulada.ofx",
+        include_bytes!("../../../fixtures/itau-input/conta-corrente-simulada.ofx").to_vec(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{staged}");
+    let mut body = dry_run_body(staged["stageId"].as_str().unwrap(), "import/bank.csv.rules");
+    body["balance"] = json!("6924.50");
+    body["balanceAccount"] = json!("Assets:Banco:Itau:Corrente");
+    let (status, preview) = post(&tree, "/api/import/dry-run", body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{preview}");
+    assert_eq!(preview["count"], json!(3), "{preview}");
+    assert_eq!(preview["balance"]["matches"], json!(true), "{preview}");
+
+    body["writeAssertion"] = json!(true);
+    let (status, result) = post(&tree, "/api/import/commit", body).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["imported"], json!(3), "{result}");
+    let written = std::fs::read_to_string(tree.path("main.journal")).unwrap();
+    let journal = ledgeline_core::parse_journal(&written, "simulated").unwrap();
+    for id in 1..=4 {
+        let expected = format!("SIM-ITAU-20261212-{id:03}");
+        assert_eq!(
+            journal
+                .transactions
+                .iter()
+                .filter(|txn| {
+                    ledgeline_core::reimport::id_of(txn, "id") == Some(expected.as_str())
+                })
+                .count(),
+            1,
+            "{written}"
+        );
+    }
+    assert!(written.contains("assert balances"), "{written}");
+    ledgeline_core::assertions::check_balance_assertions(&journal).unwrap();
+}
+
 // ===========================================================================
 // capabilities and prefs
 // ===========================================================================

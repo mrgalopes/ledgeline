@@ -59,6 +59,61 @@ fn rows(tabular: &Tabular) -> Vec<Vec<&str>> {
         .collect()
 }
 
+#[test]
+fn synthetic_card_workbook_is_read_as_excel_with_dates_and_refund() {
+    let bytes = include_bytes!("../../../fixtures/itau-input/fatura-simulada.xlsx");
+    assert!(
+        bytes.starts_with(b"PK"),
+        "the input is a zipped Excel workbook"
+    );
+    let table = spreadsheet::parse(bytes, SourceFormat::Xlsx).unwrap();
+    assert_eq!(header(&table), ["Data", "Lançamento", "Valor (R$)"]);
+    assert_eq!(rows(&table)[0], ["2026-12-16", "MERCADO FICTICIO", "245.9"]);
+    assert_eq!(
+        rows(&table)[1],
+        ["2026-12-17", "NOTEBOOK SIMULADO 02/06", "300"]
+    );
+    assert_eq!(
+        rows(&table)[3],
+        ["2026-12-19", "ESTORNO LIVRARIA FICTICIA", "-20"]
+    );
+    assert!(
+        table.statement.is_none(),
+        "generic columns do not identify a bank"
+    );
+    let csv = ledgeline_core::convert::to_csv(&table);
+    let conversion = ledgeline_core::rules::exec::convert(
+        std::path::Path::new("synthetic-card.csv"),
+        csv.as_bytes(),
+        std::path::Path::new("synthetic-card.csv.rules"),
+        &mut |_| {
+            Ok(include_str!("../../../fixtures/itau-input/fatura-simulada.csv.rules").to_string())
+        },
+    )
+    .unwrap();
+    let transactions = &conversion.journal.transactions;
+    assert_eq!(transactions.len(), 4);
+    let quantities: Vec<_> = transactions
+        .iter()
+        .map(|txn| {
+            let posting = &txn.postings[0];
+            assert_eq!(posting.account.0.as_str(), "Liabilities:Cartao:Itau");
+            assert_eq!(posting.amounts[0].commodity.0.as_str(), "BRL");
+            posting.amounts[0].quantity
+        })
+        .collect();
+    use ledgeline_core::decimal::Dec;
+    assert_eq!(
+        quantities,
+        [
+            Dec::new(-2459, 1),
+            Dec::new(-300, 0),
+            Dec::new(-120, 0),
+            Dec::new(20, 0)
+        ]
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Delimited: the delimiter
 // ---------------------------------------------------------------------------

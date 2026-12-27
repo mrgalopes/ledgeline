@@ -739,6 +739,10 @@ fn summary(statement: &Aggregate) -> StatementSummary {
 fn statement_meta(statement: &Aggregate) -> Option<StatementMeta> {
     let ledger = child_aggregate(statement, &["LEDGERBAL"]);
     let meta = StatementMeta {
+        institution: child_aggregate(statement, &["BANKACCTFROM"])
+            .and_then(|account| child_leaf(account, "BANKID"))
+            .filter(|id| id.trim() == "341")
+            .map(|_| "itau".to_string()),
         account_hint: child_aggregate(statement, &["BANKACCTFROM", "CCACCTFROM"])
             .and_then(|account| child_leaf(account, "ACCTID"))
             .map(mask_account)

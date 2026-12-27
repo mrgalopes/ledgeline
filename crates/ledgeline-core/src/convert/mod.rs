@@ -84,6 +84,9 @@ pub struct StatementSummary {
 /// What a format told us about the statement as a whole, as opposed to its rows.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct StatementMeta {
+    /// Identified only from explicit institution metadata, never from account names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub institution: Option<String>,
     /// Masked to the last four characters before it leaves this crate.
     pub account_hint: Option<String>,
     pub currency: Option<String>,

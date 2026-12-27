@@ -1,0 +1,21 @@
+; Synthetic example rules. These accounts belong to demo.journal only.
+skip 1
+fields date, amount, name, memo, trntype, fitid, checknum
+date-format %Y-%m-%d
+currency BRL
+account1 Assets:Banco:Itau:Corrente
+account2 Expenses:Sem categoria
+description %memo
+comment id:%fitid
+
+if SALARIO
+    account2 Income:Salario
+
+if MERCADO
+    account2 Expenses:Alimentacao
+
+if PAGAMENTO FATURA
+    account2 Liabilities:Cartao:Itau
+
+if APLICACAO CDB
+    account2 Assets:Investimentos:Itau:CDB

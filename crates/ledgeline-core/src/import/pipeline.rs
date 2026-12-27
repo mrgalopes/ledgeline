@@ -3332,7 +3332,7 @@ pub fn run_commit(
     // WHOLE commit, before the CSV is written and before the import runs. See
     // `preflight_assertion`.
     if request.write_assertion {
-        preflight_assertion(&plan, &request.plan)?;
+        preflight_assertion(state, &plan, &request.plan)?;
     }
 
     // Stale review edits refuse the WHOLE commit before anything is
@@ -3996,7 +3996,11 @@ pub fn check_assertion(
 /// all-or-nothing for the failure users actually hit — a mistyped balance —
 /// while [`write_assertion`] still re-checks the exact bytes it appends, because
 /// what makes it safe to write is that hledger agreed to *that text*.
-pub fn preflight_assertion(plan: &Plan, request: &WireDryRunRequest) -> Result<(), ImportError> {
+pub fn preflight_assertion(
+    state: &dyn ImportHost,
+    plan: &Plan,
+    request: &WireDryRunRequest,
+) -> Result<(), ImportError> {
     if assertion_fields(request)?.is_none() {
         return Ok(());
     }
@@ -4007,7 +4011,15 @@ pub fn preflight_assertion(plan: &Plan, request: &WireDryRunRequest) -> Result<(
     if !proposed.ok {
         return Ok(());
     }
-    let entries = proposed.entries;
+    let proposal = proposed.entries;
+    let bare = bare_proposal(plan)?;
+    let outcome = reconcile_ids(state, plan, &proposal, bare.as_ref());
+    outcome.refuse_unavailable(&plan.redactor, &request.journal_id)?;
+    let entries = outcome
+        .matched()
+        .map_or(proposal.as_str(), |ids| ids.entries.as_str());
+    let reviewed = reviewed(state, entries, 0, &request.overrides)?;
+    let entries = reviewed.text;
     let Some(assertion) = plan_assertion(plan, request, &entries)? else {
         return Ok(());
     };

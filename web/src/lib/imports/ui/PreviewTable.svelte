@@ -25,6 +25,10 @@
         {/each}
     </header>
 
+    {#if ["xls", "xlsx", "xlsm", "xlsb", "ods"].includes(staged.format)}
+        <p class="text-xs text-muted">Read directly from the workbook. The import stores a CSV copy after you approve it.</p>
+    {/if}
+
     {#each staged.notes as note, i (i)}
         <p class="text-sm {noteIsWarning(note) ? 'text-warning' : 'text-muted'}" role={noteIsWarning(note) ? "alert" : undefined}>
             {noteText(note)}

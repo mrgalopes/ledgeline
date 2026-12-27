@@ -23,6 +23,7 @@
     import EditRulesPanel from "#lib/imports/ui/EditRulesPanel.svelte";
     import ImportTabs from "#lib/imports/ui/ImportTabs.svelte";
     import NewTransactionsPanel from "#lib/imports/ui/NewTransactionsPanel.svelte";
+    import FixedIncomeBalancePanel from "#lib/holdings/ui/FixedIncomeBalancePanel.svelte";
     import {isNative} from "#ui/native/detect.js";
     import {journal} from "#lib/stores/journal.svelte.js";
     import {loadJournalWhenReady, onServerReady} from "#lib/stores/serverWatch.svelte.js";
@@ -101,6 +102,7 @@
     {#if params.tab === "accounts" && !isNative()}
         <AccountsPanel />
     {:else if params.tab === "new" || params.tab === "accounts"}
+        <FixedIncomeBalancePanel />
         <NewTransactionsPanel />
     {:else}
         <EditRulesPanel />

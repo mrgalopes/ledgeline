@@ -34,6 +34,27 @@ fn header() -> Option<Vec<String>> {
     Some(HEADER.iter().map(|c| (*c).to_string()).collect())
 }
 
+#[test]
+fn institution_is_identified_from_explicit_bank_metadata() {
+    let bytes = include_bytes!("../../../fixtures/itau-input/conta-corrente-simulada.ofx");
+    let table = ofx::parse(bytes).unwrap();
+    assert_eq!(
+        table.statement.unwrap().institution.as_deref(),
+        Some("itau")
+    );
+    let unknown = String::from_utf8(bytes.to_vec())
+        .unwrap()
+        .replace("<BANKID>341", "<BANKID>999");
+    assert!(
+        ofx::parse(unknown.as_bytes())
+            .unwrap()
+            .statement
+            .unwrap()
+            .institution
+            .is_none()
+    );
+}
+
 fn row(cells: [&str; 7]) -> Vec<String> {
     cells.iter().map(|c| (*c).to_string()).collect()
 }
@@ -192,6 +213,7 @@ fn bank_v1_reports_the_statement_it_volunteered() {
     assert_eq!(
         tabular.statement,
         Some(StatementMeta {
+            institution: None,
             account_hint: Some("6789".to_string()),
             currency: Some("USD".to_string()),
             ledger_balance: Some("3257.83".to_string()),

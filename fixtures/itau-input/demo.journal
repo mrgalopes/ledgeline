@@ -1,0 +1,24 @@
+; SIMULATED DATA ONLY. Invented accounts, amounts and identifiers.
+decimal-mark .
+commodity BRL
+    format BRL 1,000.00
+account Assets:Banco:Itau:Corrente  ; type: C
+account Assets:Investimentos:Itau:CDB  ; type: A, holdings: other
+account Liabilities:Cartao:Itau  ; type: L
+account Equity:Opening  ; type: E
+account Equity:Ajustes de saldo  ; type: E
+account Expenses:Alimentacao  ; type: X
+account Expenses:Compras  ; type: X
+account Expenses:Sem categoria  ; type: X
+account Income:Salario  ; type: R
+
+2026-12-01 * Abertura ficticia
+    Assets:Banco:Itau:Corrente          BRL 2500.00
+    Assets:Investimentos:Itau:CDB      BRL 20000.00
+    Liabilities:Cartao:Itau            BRL -480.00
+    Equity:Opening                  BRL -22020.00
+
+2026-12-12 APLICACAO CDB SIMULADA
+    ; id: SIM-ITAU-20261212-004
+    Assets:Banco:Itau:Corrente         BRL -1000.00
+    Assets:Investimentos:Itau:CDB       BRL 1000.00

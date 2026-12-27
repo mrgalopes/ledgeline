@@ -1,0 +1,10 @@
+{
+  "simulated": true,
+  "account": "Assets:Investimentos:Itau:CDB",
+  "date": "2026-12-26",
+  "displayedAmount": "R$ 21.234,56",
+  "basis": "gross",
+  "counterpart": "Income:Investments:CDB",
+  "previousRecordedBalance": "21000.00",
+  "expectedAdjustment": "234.56"
+}

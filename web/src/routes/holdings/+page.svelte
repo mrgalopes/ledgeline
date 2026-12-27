@@ -49,6 +49,7 @@
     import ScopeBar from "#lib/holdings/ui/ScopeBar.svelte";
     import type {HoldingOption} from "#lib/holdings/ui/selection.js";
     import UpdatePricesButton from "#lib/holdings/ui/UpdatePricesButton.svelte";
+    import FixedIncomeBalancePanel from "#lib/holdings/ui/FixedIncomeBalancePanel.svelte";
     import {startHoldingsUrlSync} from "#lib/holdings/ui/urlSync.js";
     import {
         alsoHeld,
@@ -368,9 +369,10 @@
     />
     <div class="flex flex-wrap items-center justify-between gap-2">
         <HoldingsTabs bind:tab={holdingsTab.value} />
-        {#if holdingsTab.value === "stocks"}
-            <UpdatePricesButton {format} />
-        {/if}
+        <div class="flex flex-wrap items-center gap-2">
+            <FixedIncomeBalancePanel />
+            {#if holdingsTab.value === "stocks"}<UpdatePricesButton {format} />{/if}
+        </div>
     </div>
 
     <!-- The tab strip's switched region, completing the WAI-ARIA tabs pattern:

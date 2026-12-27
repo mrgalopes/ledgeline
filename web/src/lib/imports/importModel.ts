@@ -551,7 +551,8 @@ export function noteIsWarning(note: ConvertNote): boolean {
 export function previewSummary(staged: StagedFile): string {
     const {rowCount, rows, truncated} = staged.preview;
     const shown = truncated || rows.length < rowCount ? `, showing the first ${rows.length}` : "";
-    return `${staged.format.toUpperCase()} — ${rowCount} row${rowCount === 1 ? "" : "s"}${shown}`;
+    const format = ["xls", "xlsx", "xlsm", "xlsb"].includes(staged.format) ? `Excel (.${staged.format})` : staged.format.toUpperCase();
+    return `${format} — ${rowCount} row${rowCount === 1 ? "" : "s"}${shown}`;
 }
 
 /** What the format volunteered about the statement, as label/value pairs. Empty when it volunteered nothing. */
